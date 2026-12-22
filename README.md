@@ -3,11 +3,12 @@
 Reads models, animations and enemies from your own Resident Evil 1, 2, 3 and Dino Crisis discs, for use in
 [Parasite Eve PC](https://github.com/khasinski/parasite-eve-pc). It contains no game data.
 
-**Not usable yet.** The game can't load add-ons so far. This repository holds the add-on's side.
+**Not released yet.** The game loads add-ons from the `feat/import-addons` branch on: put
+`resident-evil.pemod` in the `mods` folder beside the settings.
 
 ## How it works
 
-The add-on is one file, `resident-evil.wasm`. The game runs it in a sandbox: it gets the bytes of a file
+The add-on is one file, `resident-evil.pemod`. The game runs it in a sandbox: it gets the bytes of a file
 from the disc and hands back models and animations. It can't open files or use the network.
 
 | Folder | What is in it |

@@ -24,4 +24,4 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: resident-evil
-          path: build/resident-evil.wasm
+          path: build/resident-evil.pemod

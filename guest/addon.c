@@ -5,6 +5,7 @@
 #include <stdarg.h>
 #include <stdio.h>
 
+#include "notices.h"                 /* made by build.sh: k_notices, ADDON_VERSION */
 #include "pe_flat.h"
 #include "pe_imp_enemy.h"
 #include "pe_imp_rig.h"
@@ -87,7 +88,7 @@ int pe_imp_add_weapons(const PeImpWeaponSource *w) {
 }
 int pe_imp_add_game(const char *g, const char *title, const char *group) { return row("game", "sss", "game", g, "title", title, "group", group); }
 int pe_imp_add_disc_id(const char *g, const char *pattern) { return row("disc_id", "ss", "game", g, "pattern", pattern); }
-int pe_imp_set_naming(const char *g, const char *json) { return row("naming", "sr", "game", g, "names", json); }
+int pe_imp_set_naming(const char *g, const char *json) { return row("naming", "ss", "game", g, "names", json); }
 int pe_imp_add_auto(const PeImpAuto *a) { return row("auto", "sss", "asset", a->asset_id, "module", a->module, "disc", a->disc); }
 int pe_imp_add_rig(const char *g, const char *prefix, const PeImpRig *r) {
     char slim[32], feet[3 * PE_RIG_PARTS + 4] = "[";
@@ -181,6 +182,7 @@ EXPORT("pe_addon_abi") int addon_abi(void) { return 1; }
 /* The manifest, NUL-terminated JSON, or NULL. Call once, first. */
 EXPORT("pe_addon_manifest") const char *addon_manifest(void) {
     text("[");
+    row("addon", "sss", "name", "Resident Evil and Dino Crisis", "version", ADDON_VERSION, "notices", k_notices);
     if (pe_mod_pe_src_re1.init() || pe_mod_pe_src_re2.init() || pe_mod_pe_src_re3.init() || pe_mod_pe_src_dc1.init()) return NULL;
     text("\n]"), put(&s_json, "", 1);
     return s_failed || s_json.bad ? NULL : (const char *)s_json.b;

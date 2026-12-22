@@ -1,4 +1,4 @@
-/* Runs resident-evil.wasm the way the game will (WAMR, only the "pe" functions offered) and compares
+/* Runs resident-evil.pemod the way the game will (WAMR, only the "pe" functions offered) and compares
  * it with the same sources built as ordinary code: the manifest, each reader on made-up files and on
  * damaged ones. No game data.   host <addon.wasm> <made.ems> <made.exe> */
 #include <stdio.h>
