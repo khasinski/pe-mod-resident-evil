@@ -1,45 +1,82 @@
-# Resident Evil add-on for the Parasite Eve PC port
+# Example add-on for Parasite Eve PC: Resident Evil and Dino Crisis
 
-Reads models, animations and enemies from your own Resident Evil 1, 2, 3 and Dino Crisis discs, for use in
-[Parasite Eve PC](https://github.com/khasinski/parasite-eve-pc). It contains no game data.
+This is an example of an import add-on for [Parasite Eve PC](https://github.com/khasinski/parasite-eve-pc). It
+reads models, animations, sounds, rooms and more from your own Resident Evil 1, 2, 3 and Dino Crisis discs. It
+contains no game data.
 
-**Not released yet.** The game loads add-ons from the `feat/import-addons` branch on: put
-`resident-evil.pemod` in the `mods` folder beside the settings.
+It is meant to be copied: [make it your own](#make-it-your-own) and develop it in your repository. This one is only
+the starting point.
 
-## How it works
+**State:** all readers work on made-up files. Nobody has tried them on real discs through the add-on yet. The game
+loads add-ons from [this pull request](https://github.com/khasinski/parasite-eve-pc/pull/410) on.
 
-The add-on is one file, `resident-evil.pemod`. The game runs it in a sandbox: it gets the bytes of a file
-from the disc and hands back models and animations. It can't open files or use the network.
+## Try it
 
-| Folder | What is in it |
-|---|---|
-| `src/` | the readers, one folder per game |
-| `sdk/` | the importer's headers, copied from parasite-eve-pc, and the format of the data that is handed over |
-| `guest/addon.c` | the functions the game calls, and the list of everything the add-on registers |
-| `tests/` | compares the add-on with the same code built normally, on made-up and damaged files |
+1. Build the game from the `feat/import-addons` branch (or from `main` once the pull request is merged).
+2. Build the add-on (below), or take `resident-evil` from the latest run under this repository's Actions tab.
+3. Put `resident-evil.pemod` in the `mods` folder beside the game's settings and start the game.
+4. `pe_mods.log`, in the same place as the settings, should say
+   `pe_addons: resident-evil.pemod: Resident Evil and Dino Crisis 0.2, 73 readers`.
+5. Put your disc image in the import folder and open F1 > Import, as before.
 
-It reads models, animations, weapons, enemy tables, sounds, music, voices, rooms, doors, items, files, maps and
-effects. Movies are found by the add-on and decoded by the game. `src/play/` holds data for playing imported
-rooms; nothing uses it yet.
+## Build
 
-Not tested on real discs yet.
-
-## Building
-
-Needs [zig](https://ziglang.org). The tests also need CMake and Python 3.
+You need [zig](https://ziglang.org). The tests also need CMake and Python 3. On Windows, use a shell such as Git Bash
+or MSYS2.
 
 ```sh
-./build.sh
+./build.sh                       # makes build/resident-evil.pemod
 cmake -S . -B build/test && cmake --build build/test && ctest --test-dir build/test --output-on-failure
 ```
 
-The readers' own tests on made-up files are in `tests/game/`. The game builds them and runs every reader through
-the add-on:
+The readers' own tests on made-up files are in `tests/game/`. They need the game's source beside this folder:
 
 ```sh
 cmake -S ../parasite-eve-pc -B build-game -DPE_MODS=ON -DBUILD_TESTING=ON -DPE_TEST_ADDON_SOURCE=$PWD
 cmake --build build-game && ctest --test-dir build-game -R '^mod-addon-'
 ```
+
+## What is where
+
+| Folder | What is in it |
+|---|---|
+| `src/` | the readers, one folder per game: the code you will work on |
+| `src/play/` | data for playing imported rooms; nothing uses it yet |
+| `guest/addon.c` | what the game calls, and the list of everything the add-on registers |
+| `sdk/` | code shared with the game's importer, copied from it. `sdk/import/world` has the Resident Evil room code |
+| `tests/` | the tests |
+
+The add-on is one WebAssembly file. The game runs it in a sandbox: it gets the bytes of a file from the disc and hands
+back what it decoded. It can't open files or use the network. The format is described in `docs/IMPORT_ADDONS.md` in
+the game's repository.
+
+## Make it your own
+
+1. **Copy it.** Press **Use this template** > **Create a new repository**. You get a repository of your own with
+   these files. (Fork instead if you want to keep the history and the link to this one.)
+2. **Choose a licence.** This repository has none, because most of the code is sirebacon's and the choice is theirs.
+   Keep `NOTICES.md`: it has the MIT notices of biohazard-utils and BioRand and the credit to MeganGrass, whose
+   bio2-ds data is used with her permission. The notices are also built into the add-on.
+3. **Name it.** The version is in `VERSION`. The name players see is in `addon_manifest` in `guest/addon.c`. To
+   rename the file, change `resident-evil.pemod` in `build.sh`, `CMakeLists.txt`, `tests/` and `.github/workflows/`.
+4. **Add a reader.** Put it in `src/<game>/` and register it in that game's `init`, just as in the game
+   (`pe_imp_add_reader`). `build.sh` picks up new files by itself. Raise the reader's `version` when its output
+   changes.
+5. **Bring over other work.** Paths map like this:
+
+   | In parasite-eve-pc | Here |
+   |---|---|
+   | `mods/pe_src_re1`, `re2`, `re3`, `dc1` | `src/pe_src_re1`, ... |
+   | `mods/import/world`, `mods/import/core` | `sdk/import/world`, `sdk/import/core` |
+   | `tests/pe_mod_<name>_test.c` | `tests/game/<name>.c` |
+
+6. **Release it.** Set `VERSION`, commit, then push a tag with the same number:
+
+   ```sh
+   git tag v0.3 && git push origin v0.3
+   ```
+
+   The `release` workflow builds and tests the add-on and publishes the `.pemod` file with its SHA-256.
 
 ## Credits
 
