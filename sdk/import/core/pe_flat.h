@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "pe_imp.h"
+#include "pe_imp_logic.h"
 typedef struct { uint8_t *b; size_t n, cap; int bad; } Out;
 static inline void put(Out *o, const void *p, size_t n) {
     if (o->bad || !n) return;
@@ -38,5 +39,21 @@ static inline void flat_anim(Out *o, const PeImpAnimation *a) {
         put(o, m->data, (size_t)m->frames * (3 + 3 * a->bones) * 2), put(o, m->event, 2u * m->frames);
         if (m->speed) put(o, m->speed, 6u * m->frames);
     }
+}
+static inline void flat_sound(Out *o, const PeImpSound *s) { p32(o, s->rate), p32(o, s->frames), put(o, s->pcm, 2u * (size_t)s->frames); }
+static inline void flat_song(Out *o, const PeImpSong *s) {
+    p32(o, s->format), p32(o, s->seq_size[0]), p32(o, s->seq_size[1]), p32(o, s->instrument_size), p32(o, s->sample_size);
+    put(o, s->payload, (size_t)s->seq_size[0] + s->seq_size[1] + s->instrument_size + s->sample_size);
+}
+static inline void flat_pictures(Out *o, const PeImpImageSet *s) {
+    size_t bytes = 0;
+    p32(o, s->format), p32(o, s->width), p32(o, s->height), p32(o, s->count);
+    put(o, s->size, 4u * s->count), put(o, s->extra, 4u * s->count);
+    for (uint32_t i = 0; i < s->count; i++) bytes += (size_t)s->size[i] + s->extra[i];
+    put(o, s->payload, bytes);
+}
+/* room logic, door scenes, item tables and pictures */
+static inline void flat_records(Out *o, const PeImpRoomLogic *l) {
+    p32(o, l->game), p32(o, l->player), p32(o, l->stage), p32(o, l->room), put(o, l->payload, l->size);
 }
 #endif

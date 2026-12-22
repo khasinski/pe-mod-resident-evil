@@ -1,6 +1,6 @@
 /* The add-on's side of the border. The readers in src/ are ordinary C against the importer's headers
  * (sdk/). Here is what they call: registrations are collected into one JSON manifest the game reads
- * once, and each decoded item goes over as flat bytes (sdk/pe_flat.h). The game offers four functions
+ * once, and each decoded item goes over as flat bytes (sdk/pe_flat.h). The game offers a few functions
  * and nothing else: no files, no network, no clock. */
 #include <stdarg.h>
 #include <stdio.h>
@@ -10,19 +10,22 @@
 #include "pe_imp_enemy.h"
 #include "pe_imp_rig.h"
 #include "pe_imp_weapon.h"
+#include "pe_imp_logic.h"
+#include "pe_imp_world.h"
 #include "pe_mod_api.h"
 
 #define IMPORT(name) __attribute__((import_module("pe"), import_name(name)))
 #define EXPORT(name) __attribute__((export_name(name)))
 IMPORT("emit") int host_emit(uint32_t type, const char *id, const char *name, const void *data, uint32_t size);
 IMPORT("emit_alias") int host_emit_alias(const char *id, const char *name);
+IMPORT("indexing") int host_indexing(void);
 IMPORT("disc_files") int host_disc_files(void);
 IMPORT("disc_name") int host_disc_name(int i, char *out, uint32_t cap);
 IMPORT("disc_size") uint32_t host_disc_size(int i);
 IMPORT("disc_read") int host_disc_read(int i, void *out, uint32_t size);
 
 /* ---- the manifest ---- */
-enum { READERS_MAX = 64, WEAPONS_MAX = 8 };
+enum { READERS_MAX = 128, WEAPONS_MAX = 8 };
 static const PeImpReader *s_reader[READERS_MAX];
 static const PeImpWeaponSource *s_weapons[WEAPONS_MAX];
 static int s_readers, s_weapon_sources, s_failed;
@@ -76,10 +79,10 @@ static const char *ints(const void *p, size_t bytes) {       /* an all-int struc
 int pe_imp_add_reader(const PeImpReader *r) {
     if (s_readers == READERS_MAX) return -1;
     s_reader[s_readers] = r;
-    return row("reader", "isssiisssiii", "n", s_readers++, "game", r->game, "platform", r->platform, "format", r->format,
+    return row("reader", "isssiisssiiii", "n", s_readers++, "game", r->game, "platform", r->platform, "format", r->format,
                "version", (int)r->version, "produces", (int)r->produces, "match", r->match, "tags", r->tags,
                "companion", r->companion, "pair", r->read_pair != NULL, "find", r->find_companion != NULL,
-               "path_key", r->path_key);
+               "path_key", r->path_key, "xa", r->xa);
 }
 int pe_imp_add_weapons(const PeImpWeaponSource *w) {
     if (s_weapon_sources == WEAPONS_MAX) return -1;
@@ -164,14 +167,27 @@ int pe_imp_disc_read(PeImpDisc *d, int i, uint8_t **data, uint32_t *size, char *
 /* ---- what a reader decodes ---- */
 int pe_imp_emit(PeImpSink *s, uint32_t type, const char *id, const char *name, void *obj) {
     (void)s;
+    if (!obj) return host_indexing() ? host_emit(type, id, name, "", 0) : -1;      /* only the IDs are wanted */
     Out o = {0};
     if (type == PE_IMP_MODEL) flat_model(&o, obj), pe_imp_model_free(obj);
     else if (type == PE_IMP_ANIMATION) flat_anim(&o, obj), pe_imp_animation_free(obj);
-    else o.bad = 1;
+    else if (type == PE_IMP_SOUND) flat_sound(&o, obj);
+    else if (type == PE_IMP_SONG) flat_song(&o, obj);
+    else if (type == PE_IMP_IMAGESET) flat_pictures(&o, obj);
+    else if (type & (PE_IMP_ROOMLOGIC | PE_IMP_DOORSCENE | PE_IMP_ITEMTABLE | PE_IMP_PICTURES)) flat_records(&o, obj);
+    else o.bad = 1;                                                  /* movies: the game reads those itself */
     free(obj);
     const int rc = o.bad ? -1 : host_emit(type, id, name, o.b, (uint32_t)o.n);
     free(o.b);
     return rc;
+}
+int pe_imp_sink_indexing(const PeImpSink *s) { (void)s; return host_indexing(); }
+int pe_imp_world_types_register(void) { return 0; }                 /* the game has them */
+/* Movies: a reader for STR files is only a row in the manifest ("xa": 2); the game decodes the format. */
+int pe_imp_emit_str(PeImpSink *s, const uint8_t *str, uint32_t size, const uint8_t *xa, uint32_t xa_size, const char *path, char *why, size_t n) {
+    (void)s, (void)str, (void)size, (void)xa, (void)xa_size, (void)path;
+    snprintf(why, n, "the game reads movies itself");
+    return -1;
 }
 int pe_imp_emit_alias(PeImpSink *s, const char *id, const char *name) { (void)s; return host_emit_alias(id, name); }
 

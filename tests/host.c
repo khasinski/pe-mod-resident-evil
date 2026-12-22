@@ -30,6 +30,8 @@ int host_emit(uint32_t type, const char *id, const char *name, const void *data,
 }
 int host_emit_alias(const char *id, const char *name) { note("alias", 6), note(id, strlen(id) + 1), note(name, strlen(name) + 1); return 0; }
 static const char *const k_disc[] = {"PL0/PLD/CDEMD0.EMS", "SYSTEM.CNF", "SLUS_004.21"};
+static int s_indexing;
+int host_indexing(void) { return s_indexing; }
 int host_disc_files(void) { return 3; }
 int host_disc_name(int i, char *out, uint32_t cap) {
     if (i < 0 || i > 2 || strlen(k_disc[i]) >= cap) return -1;
@@ -46,12 +48,13 @@ int host_disc_read(int i, void *out, uint32_t size) {
 
 static int32_t w_emit(wasm_exec_env_t e, uint32_t t, const char *id, const char *name, const void *d, uint32_t n) { (void)e; return host_emit(t, id, name, d, n); }
 static int32_t w_alias(wasm_exec_env_t e, const char *id, const char *name) { (void)e; return host_emit_alias(id, name); }
+static int32_t w_indexing(wasm_exec_env_t e) { (void)e; return s_indexing; }
 static int32_t w_files(wasm_exec_env_t e) { (void)e; return host_disc_files(); }
 static int32_t w_name(wasm_exec_env_t e, int32_t i, char *o, uint32_t cap) { (void)e; return host_disc_name(i, o, cap); }
 static int32_t w_size(wasm_exec_env_t e, int32_t i) { (void)e; return (int32_t)host_disc_size(i); }
 static int32_t w_read(wasm_exec_env_t e, int32_t i, void *o, uint32_t n) { (void)e; return host_disc_read(i, o, n); }
 static NativeSymbol k_offered[] = {
-    {"emit", w_emit, "(i$$*~)i", NULL}, {"emit_alias", w_alias, "($$)i", NULL}, {"disc_files", w_files, "()i", NULL},
+    {"emit", w_emit, "(i$$*~)i", NULL}, {"emit_alias", w_alias, "($$)i", NULL}, {"indexing", w_indexing, "()i", NULL}, {"disc_files", w_files, "()i", NULL},
     {"disc_name", w_name, "(i*~)i", NULL}, {"disc_size", w_size, "(i)i", NULL}, {"disc_read", w_read, "(i*~)i", NULL}};
 
 static wasm_module_inst_t s_inst;
@@ -159,6 +162,7 @@ int main(int argc, char **argv) {
     int same = 0, tried = 0;
     for (int r = 0; r < readers; r++)
         for (int k = 0; k < 12; k++) {
+            s_indexing = k % 4 == 3;
             memcpy(bad, s_ems, cut);
             for (int j = 0; j < 30 * k; j++) {
                 seed = seed * 1103515245u + 12345u;
