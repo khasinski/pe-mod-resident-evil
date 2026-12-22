@@ -13,7 +13,7 @@ loads add-ons from [this pull request](https://github.com/khasinski/parasite-eve
 ## Try it
 
 1. Build the game from the `feat/import-addons` branch (or from `main` once the pull request is merged).
-2. Build the add-on (below), or take `resident-evil` from the latest run under this repository's Actions tab.
+2. Build the add-on (below), or take `resident-evil.pemod` from the Releases page.
 3. Put `resident-evil.pemod` in the `mods` folder beside the game's settings and start the game.
 4. `pe_mods.log`, in the same place as the settings, should say
    `pe_addons: resident-evil.pemod: Resident Evil and Dino Crisis 0.2, 73 readers`.
@@ -56,7 +56,7 @@ the game's repository.
    these files. (Fork instead if you want to keep the history and the link to this one.)
 2. **Choose a licence.** This repository has none, because most of the code is sirebacon's and the choice is theirs.
    Keep `NOTICES.md`: it has the MIT notices of biohazard-utils and BioRand and the credit to MeganGrass, whose
-   bio2-ds data is used with her permission. The notices are also built into the add-on.
+   bio2-ds data is used with permission. The notices are also built into the add-on.
 3. **Name it.** The version is in `VERSION`. The name players see is in `addon_manifest` in `guest/addon.c`. To
    rename the file, change `resident-evil.pemod` in `build.sh`, `CMakeLists.txt`, `tests/` and `.github/workflows/`.
 4. **Add a reader.** Put it in `src/<game>/` and register it in that game's `init`, just as in the game
